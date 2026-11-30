@@ -9,7 +9,7 @@ on:
       zip_file:
         description: "ZIP filename in the repository root"
         required: true
-        default: "cloudflare-conversation-fix(Copy).zip"
+        default: "atp-ai-chat-cloudflare-fixed.zip"
         type: string
 
 permissions:
