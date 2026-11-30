@@ -1,67 +1,94 @@
-name: Extract ATP AI Chat ZIP
+name: Extract ZIP Only
 
 on:
+  push:
+    paths:
+      - "*.zip"
   workflow_dispatch:
     inputs:
       zip_file:
-        description: "ZIP file in the repository root"
+        description: "ZIP filename in the repository root"
         required: true
-        default: "atp-ai-chat-cloudflare-fixed.zip"
+        default: "cloudflare-conversation-fix(Copy).zip"
         type: string
 
 permissions:
   contents: write
 
 jobs:
-  extract-and-build:
+  extract:
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          persist-credentials: true
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
       - name: Extract ZIP into repository root
         env:
-          ZIP_FILE: ${{ inputs.zip_file }}
+          ZIP_FILE_INPUT: ${{ inputs.zip_file }}
+          EVENT_NAME: ${{ github.event_name }}
+          ADDED_FILES: ${{ toJson(github.event.head_commit.added) }}
+          MODIFIED_FILES: ${{ toJson(github.event.head_commit.modified) }}
         run: |
           python3 - <<'PY'
+          import json
           import os
+          import pathlib
           import zipfile
 
-          archive = os.environ["ZIP_FILE"]
-          if not os.path.isfile(archive):
+          repo = pathlib.Path(".").resolve()
+          requested = os.environ.get("ZIP_FILE_INPUT", "").strip()
+
+          if requested:
+              archive = pathlib.Path(requested)
+          else:
+              changed = []
+              for key in ("ADDED_FILES", "MODIFIED_FILES"):
+                  try:
+                      changed.extend(json.loads(os.environ.get(key, "[]") or "[]"))
+                  except json.JSONDecodeError:
+                      pass
+              zips = [
+                  pathlib.Path(name) for name in changed
+                  if pathlib.Path(name).parent == pathlib.Path(".")
+                  and name.lower().endswith(".zip")
+              ]
+              if len(zips) != 1:
+                  raise SystemExit(
+                      "Could not identify exactly one ZIP added/updated in the repository root. "
+                      "Run this workflow manually and enter the ZIP filename."
+                  )
+              archive = zips[0]
+
+          if archive.is_absolute() or ".." in archive.parts or len(archive.parts) != 1:
+              raise SystemExit("Enter only a ZIP filename located in the repository root.")
+
+          if not archive.is_file() or archive.suffix.lower() != ".zip":
               raise SystemExit(f"ZIP file not found in repository root: {archive}")
 
-          with zipfile.ZipFile(archive) as z:
-              for name in z.namelist():
-                  normalized = name.replace("\\", "/")
-                  if normalized.startswith("/") or ".." in normalized.split("/"):
-                      raise SystemExit(f"Unsafe path in ZIP: {name}")
-              z.extractall(".")
-          print(f"Extracted {archive} into the repository root.")
+          with zipfile.ZipFile(archive) as zf:
+              for member in zf.infolist():
+                  name = member.filename.replace("\\", "/")
+                  target = pathlib.PurePosixPath(name)
+                  if target.is_absolute() or ".." in target.parts:
+                      raise SystemExit(f"Unsafe path in ZIP: {member.filename}")
+                  if not name:
+                      continue
+                  destination = (repo / pathlib.Path(*target.parts)).resolve()
+                  if destination != repo and repo not in destination.parents:
+                      raise SystemExit(f"Unsafe extraction path: {member.filename}")
+              zf.extractall(repo)
+
+          print(f"Extracted {archive.name} into the repository root.")
           PY
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Build Cloudflare site
-        run: npm run build:cloudflare
-
-      - name: Commit extracted project files
+      - name: Commit extracted files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "No changes to commit."
+            echo "No extracted changes to commit."
           else
-            git commit -m "Extract ATP AI Chat project ZIP"
+            git commit -m "Extract ZIP contents into repository root"
             git push
           fi
