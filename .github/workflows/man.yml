@@ -1,6 +1,9 @@
 name: Extract ATP AI Chat ZIP
 
 on:
+  push:
+    paths:
+      - "atp-ai-chat-cloudflare-fixed.zip"
   workflow_dispatch:
 
 permissions:
