@@ -1,0 +1,67 @@
+name: Extract ATP AI Chat ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_file:
+        description: "ZIP file in the repository root"
+        required: true
+        default: "atp-ai-chat-cloudflare-fixed.zip"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  extract-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract ZIP into repository root
+        env:
+          ZIP_FILE: ${{ inputs.zip_file }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import zipfile
+
+          archive = os.environ["ZIP_FILE"]
+          if not os.path.isfile(archive):
+              raise SystemExit(f"ZIP file not found in repository root: {archive}")
+
+          with zipfile.ZipFile(archive) as z:
+              for name in z.namelist():
+                  normalized = name.replace("\\", "/")
+                  if normalized.startswith("/") or ".." in normalized.split("/"):
+                      raise SystemExit(f"Unsafe path in ZIP: {name}")
+              z.extractall(".")
+          print(f"Extracted {archive} into the repository root.")
+          PY
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Cloudflare site
+        run: npm run build:cloudflare
+
+      - name: Commit extracted project files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Extract ATP AI Chat project ZIP"
+            git push
+          fi
