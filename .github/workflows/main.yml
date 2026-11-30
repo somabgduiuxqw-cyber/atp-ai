@@ -1,16 +1,7 @@
-name: Extract ZIP Only
+name: Extract ATP AI Chat ZIP
 
 on:
-  push:
-    paths:
-      - "*.zip"
   workflow_dispatch:
-    inputs:
-      zip_file:
-        description: "ZIP filename in the repository root"
-        required: true
-        default: "atp-ai-chat-cloudflare-fixed.zip"
-        type: string
 
 permissions:
   contents: write
@@ -21,64 +12,38 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: true
 
-      - name: Extract ZIP into repository root
-        env:
-          ZIP_FILE_INPUT: ${{ inputs.zip_file }}
-          EVENT_NAME: ${{ github.event_name }}
-          ADDED_FILES: ${{ toJson(github.event.head_commit.added) }}
-          MODIFIED_FILES: ${{ toJson(github.event.head_commit.modified) }}
+      - name: Extract atp-ai-chat-cloudflare-fixed.zip
         run: |
           python3 - <<'PY'
-          import json
-          import os
           import pathlib
           import zipfile
 
-          repo = pathlib.Path(".").resolve()
-          requested = os.environ.get("ZIP_FILE_INPUT", "").strip()
+          archive = pathlib.Path("atp-ai-chat-cloudflare-fixed.zip")
+          root = pathlib.Path(".").resolve()
 
-          if requested:
-              archive = pathlib.Path(requested)
-          else:
-              changed = []
-              for key in ("ADDED_FILES", "MODIFIED_FILES"):
-                  try:
-                      changed.extend(json.loads(os.environ.get(key, "[]") or "[]"))
-                  except json.JSONDecodeError:
-                      pass
-              zips = [
-                  pathlib.Path(name) for name in changed
-                  if pathlib.Path(name).parent == pathlib.Path(".")
-                  and name.lower().endswith(".zip")
-              ]
-              if len(zips) != 1:
-                  raise SystemExit(
-                      "Could not identify exactly one ZIP added/updated in the repository root. "
-                      "Run this workflow manually and enter the ZIP filename."
-                  )
-              archive = zips[0]
+          if not archive.is_file():
+              raise SystemExit(
+                  "ERROR: atp-ai-chat-cloudflare-fixed.zip was not found. "
+                  "Make sure it is in the top level (root) of the GitHub repository."
+              )
 
-          if archive.is_absolute() or ".." in archive.parts or len(archive.parts) != 1:
-              raise SystemExit("Enter only a ZIP filename located in the repository root.")
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  name = item.filename.replace("\\", "/")
+                  path = pathlib.PurePosixPath(name)
+                  if path.is_absolute() or ".." in path.parts:
+                      raise SystemExit(f"Unsafe ZIP entry: {item.filename}")
 
-          if not archive.is_file() or archive.suffix.lower() != ".zip":
-              raise SystemExit(f"ZIP file not found in repository root: {archive}")
+                  target = (root / pathlib.Path(*path.parts)).resolve()
+                  if target != root and root not in target.parents:
+                      raise SystemExit(f"Unsafe ZIP entry: {item.filename}")
 
-          with zipfile.ZipFile(archive) as zf:
-              for member in zf.infolist():
-                  name = member.filename.replace("\\", "/")
-                  target = pathlib.PurePosixPath(name)
-                  if target.is_absolute() or ".." in target.parts:
-                      raise SystemExit(f"Unsafe path in ZIP: {member.filename}")
-                  if not name:
-                      continue
-                  destination = (repo / pathlib.Path(*target.parts)).resolve()
-                  if destination != repo and repo not in destination.parents:
-                      raise SystemExit(f"Unsafe extraction path: {member.filename}")
-              zf.extractall(repo)
+              z.extractall(root)
 
-          print(f"Extracted {archive.name} into the repository root.")
+          print("SUCCESS: ZIP extracted into the repository root.")
           PY
 
       - name: Commit extracted files
@@ -87,8 +52,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "No extracted changes to commit."
+            echo "No new file changes to commit."
           else
-            git commit -m "Extract ZIP contents into repository root"
+            git commit -m "Extract ATP AI Chat ZIP into repository root"
             git push
           fi
