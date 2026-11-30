@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a1424">
+<title>ATP AI Chat</title>
+
+<script src="https://js.puter.com/v2/"></script>
+
+<style>
+:root {
+  --bg: #080f1c;
+  --panel: #0e1a2b;
+  --panel2: #13243a;
+  --blue: #2463a5;
+  --blue2: #367fc5;
+  --silver: #dce6f2;
+  --muted: #8497af;
+  --border: rgba(160,190,225,.13);
+  --text: #edf4fc;
+}
+
+* { box-sizing: border-box; }
+
+/* Keep the HTML hidden attribute effective even when component CSS sets display.
+   This is important for the mobile sidebar scrim and initially hidden messages. */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, Arial, sans-serif;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+button, textarea, select { font: inherit; }
+button { cursor: pointer; }
+
+.app {
+  display: flex;
+  height: 100dvh;
+  width: 100%;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+  width: 275px;
+  min-width: 275px;
+  background: #0b1728;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 19px 14px;
+  transition: transform .25s ease;
+  z-index: 5;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 7px 25px;
+}
+
+.logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(145deg,#dce7f4,#567da8);
+  color: #091729;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.brand-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: .5px;
+}
+
+.brand-sub {
+  color: #8198b5;
+  font-size: 9px;
+  letter-spacing: 2px;
+  margin-top: 3px;
+}
+
+.new-chat {
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(110deg,#204d7e,#2867a7);
+  border: 1px solid #477fb5;
+  border-radius: 11px;
+  color: white;
+  font-weight: 650;
+  text-align: left;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+
+.new-chat:hover { filter: brightness(1.15); }
+
+.section-label {
+  font-size: 10px;
+  font-weight: 750;
+  color: #7187a2;
+  letter-spacing: 1.5px;
+  margin: 27px 8px 12px;
+}
+
+.chat-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.chat-item {
+  padding: 11px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #aabbd0;
+  background: transparent;
+  text-align: left;
+  width: 100%;
+  font-size: 12px;
+}
+
+.chat-item span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-item:hover,
+.chat-item.active {
+  background: #172a42;
+  border-color: #294766;
+  color: white;
+}
+
+.empty-list {
+  color: #70849d;
+  font-size: 12px;
+  padding: 10px;
+  line-height: 1.6;
+}
+
+.sidebar-bottom {
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 5px;
+}
+
+.avatar {
+  width: 35px;
+  height: 35px;
+  background: #203c5c;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+
+.account-info { min-width: 0; flex: 1; }
+
+.account-name {
+  font-size: 12px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-status {
+  font-size: 10px;
+  color: #8297b0;
+  margin-top: 3px;
+}
+
+/* MAIN */
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.topbar {
+  height: 67px;
+  min-height: 67px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 25px;
+  background: rgba(11,23,40,.8);
+}
+
+.top-left, .top-right {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.page-title {
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.beta {
+  font-size: 9px;
+  color: #9fc8f0;
+  background: #183654;
+  border: 1px solid #315a7f;
+  border-radius: 5px;
+  padding: 3px 6px;
+}
+
+.model-select {
+  background: #13243a;
+  border: 1px solid var(--border);
+  color: #dbe8f7;
+  padding: 8px 10px;
+  border-radius: 9px;
+  outline: none;
+  max-width: 175px;
+  font-size: 11px;
+}
+
+.model-select option {
+  background: #13243a;
+}
+
+.sign-button {
+  border: 1px solid #477eb2;
+  background: #1b4168;
+  color: white;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sign-button:hover { background: #285b8d; }
+
+.icon-button {
+  background: transparent;
+  color: #a9bed6;
+  border: 0;
+  font-size: 21px;
+  padding: 5px;
+}
+
+.mobile-menu { display: none; }
+
+/* CHAT AREA */
+
+.chat-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 30px 20px;
+}
+
+.welcome {
+  max-width: 690px;
+  margin: 11vh auto 0;
+  text-align: center;
+}
+
+.welcome-logo {
+  width: 65px;
+  height: 65px;
+  border-radius: 20px;
+  margin: 0 auto 23px;
+  display: grid;
+  place-items: center;
+  font-size: 29px;
+  font-weight: 900;
+  color: #071729;
+  background: linear-gradient(145deg,#e1eaf4,#638bb5);
+  box-shadow: 0 12px 45px #17416b40;
+}
+
+.eyebrow {
+  color: #83b6e8;
+  font-size: 10px;
+  letter-spacing: 3px;
+  font-weight: 800;
+}
+
+.welcome h1 {
+  font-size: clamp(32px,5vw,49px);
+  letter-spacing: -1.8px;
+  line-height: 1.12;
+  margin: 17px 0 12px;
+}
+
+.welcome h1 span { color: #83b5e4; }
+
+.welcome p {
+  color: #91a5bd;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+  margin-top: 36px;
+}
+
+.suggestion {
+  background: #101f32;
+  border: 1px solid var(--border);
+  color: #b8c9dd;
+  border-radius: 12px;
+  padding: 15px 11px;
+  font-size: 11px;
+  text-align: left;
+  line-height: 1.5;
+}
+
+.suggestion:hover {
+  border-color: #477ba9;
+  background: #172b43;
+}
+
+.suggestion span {
+  display: block;
+  color: #75a9da;
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+
+.messages {
+  max-width: 850px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 27px;
+  padding-bottom: 25px;
+}
+
+.message {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+}
+
+.message-icon {
+  min-width: 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: #1b3b5c;
+  color: #c7def6;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.message.user .message-icon {
+  background: #293b50;
+}
+
+.message-body { min-width: 0; flex: 1; }
+
+.message-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #a9c6e5;
+  margin: 3px 0 8px;
+}
+
+.message-content {
+  font-size: 13px;
+  color: #e0e9f4;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.typing {
+  color: #85b8e8;
+  font-size: 12px;
+  animation: pulse 1s infinite alternate;
+}
+
+@keyframes pulse { to { opacity: .35; } }
+
+/* COMPOSER */
+
+.composer-area {
+  padding: 12px 20px 17px;
+  background: linear-gradient(transparent,#080f1c 18%);
+}
+
+.composer-wrap {
+  max-width: 850px;
+  margin: 0 auto;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  background: #112239;
+  border: 1px solid #294765;
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 10px 35px #0003;
+}
+
+.composer:focus-within {
+  border-color: #4a83b8;
+}
+
+textarea {
+  flex: 1;
+  resize: none;
+  max-height: 160px;
+  min-height: 28px;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: white;
+  padding: 6px 3px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+textarea::placeholder { color: #7289a4; }
+
+.send-button {
+  width: 39px;
+  height: 39px;
+  border: 0;
+  border-radius: 11px;
+  color: white;
+  background: #2869a8;
+  font-size: 17px;
+}
+
+.send-button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.composer-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #687e98;
+  font-size: 9px;
+  padding: 10px 4px 0;
+}
+
+.error {
+  color: #ffaaa7;
+  background: #451e2a;
+  border: 1px solid #733544;
+  border-radius: 9px;
+  padding: 10px;
+  margin: 0 auto 10px;
+  max-width: 850px;
+  font-size: 12px;
+}
+
+.scrim { display: none; }
+
+/* MOBILE */
+
+@media(max-width:700px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    transform: translateX(-105%);
+    width: 285px;
+  }
+
+  .sidebar.open { transform: translateX(0); }
+
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    background: #0009;
+    border: 0;
+  }
+
+  .mobile-menu { display: block; }
+
+  .topbar { padding: 0 13px; }
+
+  .top-left { gap: 8px; }
+  .top-right { gap: 7px; }
+
+  .model-select {
+    max-width: 125px;
+    padding: 8px 5px;
+  }
+
+  .sign-button { padding: 8px 10px; }
+
+  .chat-area { padding: 20px 14px; }
+
+  .welcome { margin-top: 10vh; }
+  .welcome h1 { font-size: 35px; }
+
+  .suggestions { grid-template-columns: 1fr; margin-top: 25px; }
+  .suggestion { padding: 11px; }
+
+  .composer-area { padding: 10px 12px 13px; }
+  .composer-foot { font-size: 8px; }
+}
+
+@media(max-width:380px) {
+  .page-title { font-size: 12px; }
+  .beta { display: none; }
+  .model-select { max-width: 105px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+
+    <div class="brand">
+      <div class="logo">A</div>
+      <div>
+        <div class="brand-name">ATP AI</div>
+        <div class="brand-sub">INTELLIGENCE STUDIO</div>
+      </div>
+    </div>
+
+    <button class="new-chat" id="newChat">
+      <span>＋</span> New conversation
+    </button>
+
+    <div class="section-label">YOUR CONVERSATIONS</div>
+
+    <div class="chat-list" id="chatList">
+      <div class="empty-list">Your conversations will appear here.</div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="account">
+        <div class="avatar" id="accountAvatar">A</div>
+        <div class="account-info">
+          <div class="account-name" id="accountName">Guest</div>
+          <div class="account-status" id="accountStatus">Not signed in</div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <main class="main">
+
+    <header class="topbar">
+
+      <div class="top-left">
+        <button class="icon-button mobile-menu" id="menuButton">☰</button>
+        <div class="page-title">AI Workspace</div>
+        <span class="beta">BETA</span>
+      </div>
+
+      <div class="top-right">
+
+        <select class="model-select" id="modelSelect">
+          <option value="gpt-4o-mini">GPT-4o mini</option>
+          <option value="gpt-4o">GPT-4o</option>
+          <option value="claude-sonnet-4">Claude Sonnet</option>
+          <option value="gemini-2.5-flash">Gemini Flash</option>
+        </select>
+
+        <button class="sign-button" id="authButton">Sign in</button>
+
+      </div>
+    </header>
+
+    <section class="chat-area" id="chatArea">
+
+      <div class="welcome" id="welcome">
+
+        <div class="welcome-logo">A</div>
+
+        <div class="eyebrow">WELCOME TO ATP AI</div>
+
+        <h1>Think bigger.<br><span>Create smarter.</span></h1>
+
+        <p>
+          Your AI workspace for questions, coding, creativity and ideas.
+          Start a conversation and explore what you can build.
+        </p>
+
+        <div class="suggestions">
+
+          <button class="suggestion" data-prompt="Explain a difficult topic in simple words">
+            <span>✧</span>
+            Explain something
+          </button>
+
+          <button class="suggestion" data-prompt="Help me write and debug some code">
+            <span>⌘</span>
+            Coding assistant
+          </button>
+
+          <button class="suggestion" data-prompt="Help me develop a new project idea">
+            <span>◇</span>
+            Develop an idea
+          </button>
+
+        </div>
+      </div>
+
+      <div class="messages" id="messages" hidden></div>
+
+    </section>
+
+    <section class="composer-area">
+
+      <div class="error" id="errorBox" hidden></div>
+
+      <div class="composer-wrap">
+
+        <div class="composer">
+
+          <textarea
+            id="prompt"
+            rows="1"
+            placeholder="Message ATP AI..."
+          ></textarea>
+
+          <button class="send-button" id="sendButton" disabled>↑</button>
+
+        </div>
+
+        <div class="composer-foot">
+          <span id="modelLabel">GPT-4o mini</span>
+          <span>AI can make mistakes. Verify important information.</span>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<button class="scrim" id="scrim" hidden></button>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  const sidebar = $("sidebar");
+  const chatList = $("chatList");
+  const messagesElement = $("messages");
+  const welcome = $("welcome");
+  const promptInput = $("prompt");
+  const sendButton = $("sendButton");
+  const authButton = $("authButton");
+  const errorBox = $("errorBox");
+  const modelSelect = $("modelSelect");
+
+  let conversations = [];
+  let currentId = null;
+  let signedIn = false;
+  let username = "guest";
+  let busy = false;
+
+  function storageKey() {
+    return "atp-ai-chat:conversations:" + username.toLowerCase();
+  }
+
+  function makeId() {
+    return crypto.randomUUID
+      ? crypto.randomUUID()
+      : "chat-" + Date.now() + Math.random().toString(36).slice(2);
+  }
+
+  function titleFromMessage(text) {
+    text = text.trim().replace(/\s+/g, " ");
+    return text.length > 36 ? text.slice(0, 36) + "…" : text || "New chat";
+  }
+
+  function showError(message) {
+    errorBox.textContent = message;
+    errorBox.hidden = false;
+  }
+
+  function clearError() {
+    errorBox.textContent = "";
+    errorBox.hidden = true;
+  }
+
+  function saveConversations() {
+    if (!signedIn) return;
+
+    try {
+      localStorage.setItem(storageKey(), JSON.stringify(conversations));
+    } catch {
+      showError("Could not save conversations in this browser.");
+    }
+  }
+
+  function loadConversations() {
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey()) || "[]");
+
+      conversations = Array.isArray(data)
+        ? data.filter(c =>
+            c &&
+            typeof c.id === "string" &&
+            Array.isArray(c.messages)
+          )
+        : [];
+
+    } catch {
+      conversations = [];
+    }
+
+    conversations.sort((a, b) => b.updatedAt - a.updatedAt);
+
+    currentId = conversations[0]?.id || null;
+
+    renderChatList();
+    renderCurrentChat();
+  }
+
+  function currentConversation() {
+    return conversations.find(c => c.id === currentId);
+  }
+
+  function createConversation() {
+    if (!signedIn) {
+      showError("Please sign in before creating a conversation.");
+      return;
+    }
+
+    const conversation = {
+      id: makeId(),
+      title: "New conversation",
+      messages: [],
+      updatedAt: Date.now()
+    };
+
+    conversations.unshift(conversation);
+
+    currentId = conversation.id;
+
+    saveConversations();
+    renderChatList();
+    renderCurrentChat();
+
+    promptInput.value = "";
+    clearError();
+    closeSidebar();
+  }
+
+  function selectConversation(id) {
+    if (busy) return;
+
+    currentId = id;
+
+    renderChatList();
+    renderCurrentChat();
+
+    clearError();
+    closeSidebar();
+  }
+
+  function renderChatList() {
+    chatList.replaceChildren();
+
+    if (!signedIn || conversations.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-list";
+      empty.textContent = signedIn
+        ? "No conversations yet. Start a new chat."
+        : "Sign in to see your conversations.";
+      chatList.appendChild(empty);
+      return;
+    }
+
+    conversations.forEach(conversation => {
+      const button = document.createElement("button");
+      button.className = "chat-item" +
+        (conversation.id === currentId ? " active" : "");
+
+      const icon = document.createElement("span");
+      icon.textContent = "▤";
+
+      const title = document.createElement("span");
+      title.textContent = conversation.title || "New conversation";
+
+      button.append(icon, title);
+      button.addEventListener("click", () => selectConversation(conversation.id));
+
+      chatList.appendChild(button);
+    });
+  }
+
+  function renderCurrentChat() {
+    const conversation = currentConversation();
+
+    messagesElement.replaceChildren();
+
+    if (!conversation || conversation.messages.length === 0) {
+      messagesElement.hidden = true;
+      welcome.hidden = false;
+      return;
+    }
+
+    welcome.hidden = true;
+    messagesElement.hidden = false;
+
+    conversation.messages.forEach(message => {
+      const row = document.createElement("div");
+      row.className = "message " + message.role;
+
+      const icon = document.createElement("div");
+      icon.className = "message-icon";
+      icon.textContent = message.role === "assistant" ? "A" : "U";
+
+      const body = document.createElement("div");
+      body.className = "message-body";
+
+      const name = document.createElement("div");
+      name.className = "message-name";
+      name.textContent = message.role === "assistant" ? "ATP AI" : "You";
+
+      const content = document.createElement("div");
+      content.className = "message-content";
+      content.textContent = message.content;
+
+      body.append(name, content);
+      row.append(icon, body);
+      messagesElement.appendChild(row);
+    });
+
+    messagesElement.scrollTop = messagesElement.scrollHeight;
+  }
+
+  function updateConversation() {
+    const conversation = currentConversation();
+    if (!conversation) return;
+
+    conversation.updatedAt = Date.now();
+
+    conversations.sort((a, b) => b.updatedAt - a.updatedAt);
+
+    saveConversations();
+    renderChatList();
+    renderCurrentChat();
+  }
+
+  function showTyping() {
+    const row = document.createElement("div");
+    row.className = "message assistant";
+    row.id = "typingIndicator";
+
+    const icon = document.createElement("div");
+    icon.className = "message-icon";
+    icon.textContent = "A";
+
+    const body = document.createElement("div");
+    body.className = "message-body";
+
+    const name = document.createElement("div");
+    name.className = "message-name";
+    name.textContent = "ATP AI";
+
+    const typing = document.createElement("div");
+    typing.className = "typing";
+    typing.textContent = "Thinking...";
+
+    body.append(name, typing);
+    row.append(icon, body);
+
+    messagesElement.appendChild(row);
+    messagesElement.scrollTop = messagesElement.scrollHeight;
+  }
+
+  function extractResponse(response) {
+    let content = response?.message?.content ?? response?.content ?? response;
+
+    if (Array.isArray(content)) {
+      content = content.map(item =>
+        typeof item === "string" ? item : item?.text || ""
+      ).join("\n");
+    }
+
+    if (typeof content === "string") return content;
+
+    if (content && typeof content.text === "string") {
+      return content.text;
+    }
+
+    return String(content ?? "The AI returned an empty response.");
+  }
+
+  async function sendMessage() {
+    const text = promptInput.value.trim();
+
+    if (!text || busy) return;
+
+    clearError();
+
+    if (!signedIn) {
+      showError("Please sign in with Puter before sending a message.");
+      return;
+    }
+
+    if (!window.puter?.ai?.chat) {
+      showError("Puter.js has not loaded. Refresh the page and try again.");
+      return;
+    }
+
+    if (!currentConversation()) {
+      const conversation = {
+        id: makeId(),
+        title: titleFromMessage(text),
+        messages: [],
+        updatedAt: Date.now()
+      };
+
+      conversations.unshift(conversation);
+      currentId = conversation.id;
+    }
+
+    const conversation = currentConversation();
+
+    if (!conversation) {
+      showError("Could not create the conversation.");
+      return;
+    }
+
+    if (conversation.messages.length === 0) {
+      conversation.title = titleFromMessage(text);
+    }
+
+    conversation.messages.push({
+      role: "user",
+      content: text
+    });
+
+    promptInput.value = "";
+    promptInput.style.height = "auto";
+
+    busy = true;
+    sendButton.disabled = true;
+
+    updateConversation();
+    showTyping();
+
+    try {
+      const history = conversation.messages.map(message => ({
+        role: message.role,
+        content: message.content
+      }));
+
+      const response = await window.puter.ai.chat(history, {
+        model: modelSelect.value
+      });
+
+      const answer = extractResponse(response);
+
+      conversation.messages.push({
+        role: "assistant",
+        content: answer
+      });
+
+      updateConversation();
+
+    } catch (error) {
+      showError(error?.message || "The AI request failed. Please try again.");
+    } finally {
+      document.getElementById("typingIndicator")?.remove();
+      busy = false;
+      sendButton.disabled = !promptInput.value.trim();
+      renderCurrentChat();
+    }
+  }
+
+  async function updateAccount() {
+    if (!window.puter?.auth) return;
+
+    try {
+      signedIn = await window.puter.auth.isSignedIn();
+
+      if (signedIn) {
+        const user = await window.puter.auth.getUser();
+
+        username = user.username || user.name || "Puter user";
+
+        $("accountName").textContent = username;
+        $("accountStatus").textContent = "Puter account";
+        $("accountAvatar").textContent = username.charAt(0).toUpperCase();
+
+        authButton.textContent = "Sign out";
+
+        loadConversations();
+
+      } else {
+        signedIn = false;
+        username = "guest";
+
+        conversations = [];
+        currentId = null;
+
+        $("accountName").textContent = "Guest";
+        $("accountStatus").textContent = "Not signed in";
+        $("accountAvatar").textContent = "A";
+
+        authButton.textContent = "Sign in";
+
+        renderChatList();
+        renderCurrentChat();
+      }
+
+    } catch (error) {
+      showError("Could not check your Puter account.");
+    }
+  }
+
+  async function handleAuth() {
+    clearError();
+
+    try {
+      if (!window.puter?.auth) {
+        throw new Error("Puter.js is not ready. Refresh the page.");
+      }
+
+      if (signedIn) {
+        await window.puter.auth.signOut();
+
+        signedIn = false;
+        username = "guest";
+        conversations = [];
+        currentId = null;
+
+        await updateAccount();
+
+      } else {
+        await window.puter.auth.signIn();
+        await updateAccount();
+      }
+
+    } catch (error) {
+      showError(error?.message || "Authentication failed.");
+    }
+  }
+
+  function closeSidebar() {
+    sidebar.classList.remove("open");
+    $("scrim").hidden = true;
+  }
+
+  function openSidebar() {
+    sidebar.classList.add("open");
+    $("scrim").hidden = false;
+  }
+
+  $("newChat").addEventListener("click", createConversation);
+  $("sendButton").addEventListener("click", sendMessage);
+  $("authButton").addEventListener("click", handleAuth);
+
+  $("menuButton").addEventListener("click", openSidebar);
+  $("scrim").addEventListener("click", closeSidebar);
+
+  promptInput.addEventListener("input", () => {
+    promptInput.style.height = "auto";
+    promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + "px";
+    sendButton.disabled = busy || !promptInput.value.trim();
+  });
+
+  promptInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage();
+    }
+  });
+
+  modelSelect.addEventListener("change", () => {
+    $("modelLabel").textContent =
+      modelSelect.options[modelSelect.selectedIndex].text;
+  });
+
+  document.querySelectorAll("[data-prompt]").forEach(button => {
+    button.addEventListener("click", () => {
+      promptInput.value = button.dataset.prompt;
+      promptInput.dispatchEvent(new Event("input"));
+      promptInput.focus();
+    });
+  });
+
+  updateAccount();
+
+})();
+</script>
+
+</body>
+</html>

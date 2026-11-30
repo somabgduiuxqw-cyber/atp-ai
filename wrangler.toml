@@ -1,0 +1,10 @@
+name = "atp-ai-chat"
+compatibility_date = "2026-11-30"
+pages_build_output_dir = "./dist"
+
+# Create a D1 database, then replace the placeholder database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "atp-ai-chat-db"
+database_id = "d71e674a-7347-49c5-8967-916c8bd687e5"
+migrations_dir = "migrations"
